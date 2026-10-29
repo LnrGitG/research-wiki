@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermus Monitor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --yellow: #d29922; --red: #f85149;
+    --purple: #bc8cff; --orange: #e8873a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; padding: 16px; max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 1.4em; margin-bottom: 4px; }
+  h2 { font-size: 1.1em; margin: 20px 0 10px; color: var(--accent); }
+  .muted { color: var(--muted); font-size: 0.85em; }
+  .tabs { display: flex; gap: 4px; margin: 12px 0 16px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 8px 16px; cursor: pointer; border-radius: 6px 6px 0 0; color: var(--muted); border: 1px solid transparent; border-bottom: none; user-select: none; font-size: 0.9em; transition: all 0.15s; }
+  .tab:hover { color: var(--text); background: var(--surface); }
+  .tab.active { color: var(--text); background: var(--surface); border-color: var(--border); border-bottom: 1px solid var(--surface); margin-bottom: -1px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .card.ok { border-left: 3px solid var(--green); }
+  .card.warning { border-left: 3px solid var(--yellow); }
+  .card.idle { border-left: 3px solid var(--muted); }
+  .card.remote { border-left: 3px solid var(--purple); }
+  .card.unknown { border-left: 3px solid var(--red); }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .card-name { font-weight: 600; font-size: 1.05em; }
+  .card-short { color: var(--muted); font-size: 0.8em; }
+  .card-row { display: flex; justify-content: space-between; padding: 2px 0; font-size: 0.85em; }
+  .card-row .label { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 0.75em; font-weight: 600; }
+  .badge.red { background: rgba(248,81,73,0.2); color: var(--red); }
+  .badge.yellow { background: rgba(210,153,34,0.2); color: var(--yellow); }
+  .sysbar { display: flex; gap: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; flex-wrap: wrap; }
+  .sys-item { font-size: 0.85em; }
+  .sys-item .label { color: var(--muted); margin-right: 6px; }
+  .sys-bar { display: inline-block; width: 80px; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-left: 6px; vertical-align: middle; }
+  .sys-bar-fill { height: 100%; border-radius: 3px; }
+  .alerts { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .alert { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px; text-decoration: none; color: var(--text); }
+  .alert .num { font-size: 1.6em; font-weight: 700; }
+  .alert .lbl { font-size: 0.8em; color: var(--muted); }
+  .alert.warn .num { color: var(--yellow); }
+  .alert.danger .num { color: var(--red); }
+  .alert.ok .num { color: var(--green); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; }
+  tr:hover td { background: rgba(88,166,255,0.05); }
+  .status-blocked { color: var(--red); font-weight: 600; }
+  .status-scheduled { color: var(--yellow); }
+  .status-done { color: var(--muted); }
+  .status-completed { color: var(--green); }
+  .status-failed, .status-crashed { color: var(--red); }
+  .task-title { font-weight: 500; }
+  .task-comments { margin-top: 4px; padding-left: 16px; font-size: 0.8em; color: var(--muted); }
+  .task-comment { padding: 2px 0; border-left: 2px solid var(--border); padding-left: 8px; margin-bottom: 2px; }
+  .task-comment .author { color: var(--accent); font-size: 0.9em; }
+  .questions { display: flex; flex-direction: column; gap: 8px; }
+  .question { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
+  .question .q-profile { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 0.75em; background: rgba(88,166,255,0.15); color: var(--accent); margin-right: 8px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .chart-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .chart-box canvas { max-height: 220px; }
+  .kpi-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 12px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 16px; }
+  .kpi .val { font-size: 1.3em; font-weight: 700; }
+  .kpi .lbl { font-size: 0.78em; color: var(--muted); }
+  .cron-run { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 2px; }
+  .stale { color: var(--muted); font-style: italic; }
+  @media (max-width: 768px) { .charts { grid-template-columns: 1fr; } .profiles { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>🜂 Hermes Monitor <span class="muted" id="last-update"></span></h1>
+<p class="muted">Состояние профилей, задач, cron и эффективности. Обновление: раз в 10 минут.</p>
+<div class="tabs">
+  <div class="tab active" data-tab="overview">Обзор</div>
+  <div class="tab" data-tab="tasks">Задачи и вопросы</div>
+  <div class="tab" data-tab="efficiency">Эффективность</div>
+  <div class="tab" data-tab="cron">Cron</div>
+</div>
+<div class="panel active" id="panel-overview"><div class="alerts" id="alerts"></div><div class="profiles" id="profiles"></div><div class="sysbar" id="sysbar"></div></div>
+<div class="panel" id="panel-tasks"><h2>Канбан-борда (macro)</h2><div id="kanban-table"></div><h2>Открытые вопросы (<span id="q-count">0</span>)</h2><div class="questions" id="questions"></div></div>
+<div class="panel" id="panel-efficiency"><div class="kpi-row" id="kpi-row"></div><div class="charts"><div class="chart-box"><h2>Токены по дням</h2><canvas id="chart-tokens"></canvas></div><div class="chart-box"><h2>Стоимость по дням</h2><canvas id="chart-cost"></canvas></div><div class="chart-box"><h2>Задержки (сек)</h2><canvas id="chart-latency"></canvas></div><div class="chart-box"><h2>По моделям (стоимость)</h2><canvas id="chart-models"></canvas></div></div></div>
+<div class="panel" id="panel-cron"><h2>Cron-задачи (<span id="cron-count">0</span>)</h2><div id="cron-table"></div><h2>Инциденты</h2><div id="cron-incidents"></div></div>
+<script>
+const fmtTokens = n => n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':String(n);
+const fmtCost = n => n===0?'$0':n<0.01?'$'+n.toFixed(4):'$'+n.toFixed(2);
+let DATA=null,charts={};
+document.querySelectorAll('.tab').forEach(t=>{t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById('panel-'+t.dataset.tab).classList.add('active');};});
+async function load(){DATA=await fetch('data.json').then(r=>r.json());render();}
+function render(){
+  document.getElementById('last-update').textContent='↻ '+DATA.generated_at.slice(11,19)+' UTC';
+  const p=DATA.profiles;
+  document.getElementById('alerts').innerHTML=`<div class="alert ${DATA.summary.blocked_tasks>0?'warn':'ok'}"><div class="num">${DATA.summary.blocked_tasks}</div><div class="lbl">заблокировано задач</div></div><div class="alert ${DATA.summary.questions>0?'warn':'ok'}"><div class="num">${DATA.summary.questions}</div><div class="lbl">открытых вопросов</div></div><div class="alert ${DATA.summary.cron_failed_24h>0?'danger':'ok'}"><div class="num">${DATA.summary.cron_failed_24h}</div><div class="lbl">провалов cron / 24ч</div></div>`;
+  document.getElementById('profiles').innerHTML=p.map(pr=>`<div class="card ${pr.status}"><div class="card-head"><span class="card-name">${pr.canonical}</span><span class="card-short">${pr.short}</span></div><div class="card-row"><span class="label">модель</span><span>${pr.model}</span></div><div class="card-row"><span class="label">провайдер</span><span>${pr.provider}</span></div><div class="card-row"><span class="label">сессий</span><span>${pr.sessions}</span></div><div class="card-row"><span class="label">сообщений</span><span>${pr.messages}</span></div><div class="card-row"><span class="label">активность</span><span>${pr.last_activity_age}</span></div><div class="card-row"><span class="label">токены 30д</span><span>${fmtTokens(pr.tokens_30d)}</span></div><div class="card-row"><span class="label">стоимость 30д</span><span>${fmtCost(pr.cost_30d)}</span></div><div class="card-row"><span class="label">задачи</span><span>${pr.blocked_tasks>0?'<span class="badge red">'+pr.blocked_tasks+' blocked</span>':''}${pr.scheduled_tasks>0?'<span class="badge yellow">'+pr.scheduled_tasks+' sched</span>':''}${pr.blocked_tasks===0&&pr.scheduled_tasks===0?'<span class="muted">—</span>':''}</span></div></div>`).join('');
+  const s=DATA.system;const mp=s.memory.used_pct||0,dp=s.disk.used_pct||0;
+  const mc=mp>85?'var(--red)':mp>70?'var(--yellow)':'var(--green)',dc=dp>85?'var(--red)':dp>70?'var(--yellow)':'var(--green)';
+  document.getElementById('sysbar').innerHTML=`<div class="sys-item"><span class="label">Память:</span>${s.memory.available_mb||'?'} МБ / ${s.memory.total_mb||'?'} МБ<span class="sys-bar"><span class="sys-bar-fill" style="width:${mp}%;background:${mc}"></span></span> ${mp}%</div><div class="sys-item"><span class="label">Диск:</span>${s.disk.free_gb||'?'} ГБ / ${s.disk.total_gb||'?'} ГБ<span class="sys-bar"><span class="sys-bar-fill" style="width:${dp}%;background:${dc}"></span></span> ${dp}%</div><div class="sys-item"><span class="label">Load:</span>${s.load.join(' ')||'—'}</div>`;
+  const t=DATA.kanban.tasks||[];
+  document.getElementById('kanban-table').innerHTML=`<table><thead><tr><th>Статус</th><th>Исполнитель</th><th>Задача</th><th>Создана</th><th>Прогон</th></tr></thead><tbody>${t.map(x=>`<tr><td><span class="status-${x.status}">${x.status}</span></td><td>${x.assignee||'?'}</td><td><div class="task-title">${x.title}</div>${x.recent_comments.map(c=>`<div class="task-comments"><div class="task-comment"><span class="author">${c.author}:</span> ${c.body}</div></div>`).join('')}${x.consecutive_failures>0?'<div class="task-comments" style="color:var(--red)">сбоев: '+x.consecutive_failures+'</div>':''}</td><td class="muted">${x.created_at_iso?x.created_at_iso.slice(0,10):'—'}</td><td>${x.last_run?'<span class="status-'+x.last_run.status+'">'+x.last_run.status+'</span>':'—'}</td></tr>`).join('')}</tbody></table>`;
+  const qs=DATA.questions||[];document.getElementById('q-count').textContent=qs.length;
+  document.getElementById('questions').innerHTML=qs.map(q=>`<div class="question"><div>${q.text}</div><div class="q-meta"><span class="q-profile">${q.profile}</span><span class="muted">${q.section}</span></div></div>`).join('');
+  const k=DATA.efficiency.kpi;
+  document.getElementById('kpi-row').innerHTML=`<div class="kpi"><div class="val">${fmtCost(k.cost_7d)}</div><div class="lbl">стоимость 7д</div></div><div class="kpi"><div class="val">${k.cache_ratio_pct}%</div><div class="lbl">кэш-чтения 7д</div></div><div class="kpi"><div class="val">${k.median_latency_sec}с</div><div class="lbl">медиана задержки</div></div><div class="kpi"><div class="val">${k.latency_samples}</div><div class="lbl">замеров</div></div>`;
+  const d=DATA.efficiency.daily,days=Object.keys(d).slice(-30);
+  Object.values(charts).forEach(c=>c&&c.destroy());charts={};
+  charts.tokens=new Chart(document.getElementById('chart-tokens'),{type:'bar',data:{labels:days,datasets:[{label:'Input',data:days.map(x=>d[x].input),backgroundColor:'rgba(88,166,255,0.6)'},{label:'Cache',data:days.map(x=>d[x].cache_read),backgroundColor:'rgba(188,140,255,0.5)'},{label:'Output',data:days.map(x=>d[x].output),backgroundColor:'rgba(63,185,80,0.5)'}]},options:{responsive:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}}},scales:{x:{ticks:{color:'#8b949e',font:{size:9},maxRotation:45},grid:{color:'#30363d'}},y:{ticks:{color:'#8b949e',callback:v=>fmtTokens(v)},grid:{color:'#30363d'}}}}});
+  charts.cost=new Chart(document.getElementById('chart-cost'),{type:'line',data:{labels:days,datasets:[{label:'$'  ,data:days.map(x=>d[x].cost),borderColor:'#e8873a',backgroundColor:'rgba(232,135,58,0.1)',fill:true}]},options:{responsive:true,plugins:{legend:{labels:{color:'#8b949e'}}},scales:{x:{ticks:{color:'#8b949e',font:{size:9},maxRotation:45},grid:{color:'#30363d'}},y:{ticks:{color:'#8b949e',callback:v=>'$'+v.toFixed(2)},grid:{color:'#30363d'}}}}});
+  const lat=DATA.efficiency.latency;
+  charts.latency=new Chart(document.getElementById('chart-latency'),{type:'line',data:{labels:lat.map(l=>l.time?l.time.slice(11,16):''),datasets:[{data:lat.map(l=>l.seconds),borderColor:'#58a6ff',fill:true,pointRadius:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#8b949e',font:{size:8},maxTicksLimit:12},grid:{color:'#30363d'}},y:{ticks:{color:'#8b949e'},grid:{color:'#30363d'}}}}});
+  const mn=Object.keys(DATA.efficiency.models);
+  charts.models=new Chart(document.getElementById('chart-models'),{type:'doughnut',data:{labels:mn,datasets:[{data:mn.map(m=>DATA.efficiency.models[m].cost),backgroundColor:['#58a6ff','#bc8cff','#3fb950','#e8873a','#f85149','#d29922','#8b949e','#58a6ff','#bc8cff','#3fb950']}]},options:{responsive:true,plugins:{legend:{labels:{color:'#8b949e',font:{size:10}}}}}});
+  const jobs=DATA.cron.jobs||[];document.getElementById('cron-count').textContent=jobs.length;
+  const eb={};(DATA.cron.executions||[]).forEach(e=>{(eb[e.job_id]=eb[e.job_id]||[]).push(e);});
+  document.getElementById('cron-table').innerHTML=`<table><thead><tr><th>Задача</th><th>Расписание</th><th>Модель</th><th>Вкл</th><th>Прогоны</th></tr></thead><tbody>${jobs.map(j=>{const es=eb[j.id]||[];const dots=es.slice(0,20).map(e=>`<span class="cron-run" style="background:${e.status==='completed'?'#3fb950':e.status==='failed'||e.status==='crashed'?'#f85149':'#8b949e'}" title="${e.status}"></span>`).join('');return `<tr><td>${j.name}</td><td><code>${j.schedule}</code></td><td class="muted">${j.model}</td><td>${j.enabled?'✓':'✗'}</td><td>${dots||'<span class="muted">—</span>'}</td></tr>`;}).join('')}</tbody></table>`;
+  const incs=DATA.cron.incidents||[];
+  document.getElementById('cron-incidents').innerHTML=incs.length===0?'<p class="muted">Инцидентов нет</p>':`<table><thead><tr><th>Тип</th><th>Состояние</th><th>Ошибка</th><th>Первый</th><th>Последний</th></tr></thead><tbody>${incs.map(i=>`<tr><td><span class="status-failed">${i.failure_type}</span></td><td>${i.state}</td><td class="muted" style="max-width:400px;overflow:hidden;text-overflow:ellipsis">${(i.error||'').slice(0,120)}</td><td class="muted">${(i.first_seen_at||'').slice(0,19)}</td><td class="muted">${(i.last_seen_at||'').slice(0,19)}</td></tr>`).join('')}</tbody></table>`;
+}
+load();
+</script>
+</body>
+</html>

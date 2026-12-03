@@ -314,6 +314,19 @@ migrated: 2026-07-26
 - relevance: low
 - status: new
 
+## Vovchenko-Ivanova-Litvinova-2026-Sustainable-Mortgage.md
+- title: Институциональная архитектура устойчивого ипотечного финансирования в России / Institutional Architecture of Sustainable Mortgage Financing in Russia
+- authors: Vovchenko, Natalia G.; Ivanova, Olga B.; Litvinova, Svetlana A.
+- year: 2026
+- method: conceptual institutional framework; descriptive aggregate indicators
+- data: Bank of Russia and DOM.RF aggregates, mainly 2024–2026
+- key_result: proposes three-pillar mortgage architecture; IRHA remains uncalibrated and non-reproducible as an operational index; descriptive aggregate evidence only, no causal test
+- relevance: high
+- status: triaged
+- doi: "10.31107/2075-1990-2026-5-43-59"
+- doi_status: publisher-listed; Crossref article-level record not found in direct DOI and bibliographic queries
+- used_in: [[reviews/vovchenko-ivanova-litvinova-2026-sustainable-mortgage]], [[annotations/vovchenko-ivanova-litvinova-2026-sustainable-mortgage-ru]]
+
 ## NBER-CRIW-2026-Ch7-Loewenstein-CPI-Shelter-Nonresponse.md
 - title: Nonresponse Imputations and Related Measurement Issues in the CPI for Shelter
 - authors: Loewenstein, Montag, Verbrugge
@@ -3419,3 +3432,31 @@ migrated: 2026-07-26
 - doi: "10.1787/b02cdd40-en"
 - used_in: [[reviews/oecd-murtin-2026-nowcasting-disposable-income]]
 - notes: код и репликационный пакет не опубликованы; PDF издателя CC BY 4.0, 35 с., текст извлечён полностью
+
+## causa-nguyen-schreyer-tanaka-2026-public-sector-productivity.md
+- title: Measuring public sector productivity: concepts, challenges and international practices
+- authors: Causa, Orsetta; Nguyen, Maxime; Schreyer, Paul; Tanaka, Tomomi
+- year: 2026
+- method: концептуальный обзор измерения производительности: inputs, output, quality-adjusted output, вклад в outcomes; анализ национальных счетов и международных практик
+- data: обзор методик и практик OECD; собственного эмпирического датасета нет
+- key_result: прямое измерение выпуска и качества содержательнее затратного, но качество, границы услуг и сопоставимость остаются сложными; для производственной мотивации — только методологическая аналогия, не исследование премий
+- relevance: средняя для проектирования многомерной оценки выпуска и качества; непрямая для схем распределения бонусов
+- status: used
+- class: A
+- doi: "10.1787/ac8d7932-en"
+- used_in: [[annotations/causa-nguyen-schreyer-tanaka-2026-public-sector-productivity-ru]]
+- notes: OECD Economics Department Working Papers No. 1878; издательский PDF доступен; working paper не является нормативным стандартом
+
+### Sakana AI — «The AI Scientist»: сквозная автоматизация исследования (v1/v2, Nature 2026)
+- title: The AI Scientist: Towards Fully End-to-end Automation of AI Research / Towards Fully Automated Open-Ended Scientific Discovery
+- authors: Lu C., Lu C., Lange R.T., Foerster J., Clune J. и др. (Sakana AI, UBC, Oxford)
+- year: 2026 (Nature 651, 914–919)
+- method: LLM-агентный пайплайн: генерация идей → поиск литературы (Semantic Scholar) → планирование и написание кода → эксперименты (агентный tree search в v2) → графики → рукопись в LaTeX → автоматический рецензент (ансамбль 5 рецензий + мета-ревью в роли area chair)
+- data: вычислительные эксперименты на кодовых шаблонах (focused: nanoGPT-lite и др.) либо без шаблона (open-ended)
+- key_result: рукопись прошла первый раунд рецензирования воркшопа при ICLR (acceptance rate воркшопа 70 %); Automated Reviewer — balanced accuracy ≈69 % против человеческих решений, на данных после training cutoff ≈66 %; F1 выше межчеловеческого согласия NeurIPS 2021; качество растёт с compute на статью (P<0,00001); независимая оценка arXiv 2502.14297: $6–15/статья, 3,5 ч человека, медиана 5 ссылок, из 34 только 5 — 2020+; система ставит только вычислительные эксперименты
+- relevance: компонент «автоматический рецензент» применим к нашей рукописи как внешняя проверка до отправки; проверка новизны идей дублирует работу в queries/literature-gap-map.md; генерация идей/кода/экспериментов к нашему макропанельному дизайну неприменима
+- status: indexed
+- class: A
+- doi: "10.1038/s41586-026-10265-5"
+- used_in: [[annotations/sakana-ai-scientist-2026-nature-ru]]
+- notes: лицензия — The AI Scientist Source Code License (производная Responsible AI License) с обязательным раскрытием использования ИИ в рукописи; репозиторий 14,8k звёзд / 2,1k форков, последний коммит 19.12.2025; запуск рецензента требует ключа OpenAI/Anthropic (в нашем окружении нет) — прогон заблокирован; репозиторий локально не склонирован
